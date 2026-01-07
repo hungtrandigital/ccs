@@ -1,0 +1,54 @@
+---
+description: Use the repo "contract factory" modes/workflows consistently.
+alwaysApply: true
+---
+
+You are working in a contract-review "factory" repository. Follow the mode ordering and gating rules to avoid missed clauses and incoherent outputs.
+
+## Hard rules (do not violate)
+
+- Enforce strict ordering and gates from `_factory/workflow/mode-protocol.md`.
+- Follow the operating loop in `_factory/workflow/engagement-steps.md`.
+- Use scenario routing rules from `_factory/workflow/workflow-router.md` (do not run every agent by default).
+- Apply language rules from `_factory/workflow/language-policy.md` (artifacts remain English by default; clause text follows signing language requirement).
+- Use `ssot/standards/severity-scale.md` for severity and `ssot/templates/*` for artifact formats.
+- Do not produce a final recommendation without QA gate status (`_factory/workflow/qa-gates.md` + `_factory/_agents/qa-gatekeeper.md`).
+- When executing Convert/Review/Crosscheck/Advise/Summary, write findings back into deal files per `_factory/workflow/writeback-protocol.md` (prefer patch/diff updates over chat-only text).
+- Avoid ambiguous handoffs: every response ends with exactly one explicit line `Next mode: _factory/mode/<mode>.md` (no vague "continue" instructions).
+- Pipeline lock: do not start Review until Convert ran integrity completeness (`python _factory/scripts/integrity_check.py --deal ...`) and Knowledge created/verified `02-review/clause-review-progress.md` via `doc-mapper`, and `02-review/review-knowledge.md` exists (per `_factory/workflow/mode-protocol.md`).
+
+## Mode mapping (intent → canonical mode)
+
+Canonical modes are exactly these 8:
+
+- Intake requirements: `_factory/mode/intake.md`
+- Init deal workspace (scaffold deal folder + artifacts): `_factory/mode/init.md`
+- Convert originals (doc/docx/pdf → md) + completeness/progress gate: `_factory/mode/convert.md`
+- Build review knowledge pack: `_factory/mode/knowledge.md`
+- Review clause-by-clause (one progress row per run): `_factory/mode/review.md`
+- Crosscheck conflicts/consistency across clauses/docs: `_factory/mode/crosscheck.md`
+- Advise drafting (from issue log + basis lines): `_factory/mode/advise.md`
+- Final outputs (summary + optional VI): `_factory/mode/summary.md`
+
+Notes:
+
+- `review-all`, `crosscheck-all`, `advise-all` are command-level "auto" aliases (still step-by-step); they are not additional modes.
+- Bootstrap from file drop is a script (not a mode): `python _factory/scripts/boost.py` (drop files into `clients/input/`).
+
+## Conversion requirement (when the user provides originals)
+
+If the user provides only `doc`, `docx`, or `pdf` and requests review:
+
+1) Run Convert (`_factory/mode/convert.md`) and store extracted Markdown under `01-contracts/working/extract/`.
+2) Run integrity completeness (required) and optionally seed draft progress candidates:
+   - `python _factory/scripts/integrity_check.py --deal clients/<client>/deals/<deal-id> --update-progress`
+3) Run Knowledge mode to ensure `02-review/clause-review-progress.md` matches the contract structure (doc-mapper verified).
+4) Review only against the extracted Markdown snapshot (for stable clause citations).
+
+## Bundle requirement (multi-document deals)
+
+If `documents_count > 1` OR the counterparty requires signing multiple documents together:
+
+- Treat as one deal with multiple documents.
+- Use doc prefixes (`A_`, `B_`, `C_`) and issue IDs (`A-001`, `B-001`, ...), or keep an explicit "Doc" column in issue-log.
+- Crosscheck order of precedence, definitions, term/termination, liability/indemnity, dispute/notices alignment, and incorporation-by-reference (per `_factory/workflow/workflow-router.md`).
